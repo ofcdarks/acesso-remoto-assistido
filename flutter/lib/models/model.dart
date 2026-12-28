@@ -916,6 +916,16 @@ class FfiModel with ChangeNotifier {
       parent.target?.inputModel.setRelativeMouseMode(false);
     }
 
+    // A senha vale uma vez só: depois que o acesso acaba, por qualquer lado, não há como voltar.
+    // Sem isto, a janela ficaria em "Conectando..." para sempre.
+    if (_pi.isSet.isTrue &&
+        (title == 'Connection Error' ||
+            type == 'restarting' ||
+            type == 'restarting-show')) {
+      _avisarFim(sessionId, dialogManager);
+      return;
+    }
+
     if (type == 're-input-password') {
       wrongPasswordDialog(sessionId, dialogManager, type, title, text);
     } else if (type == 'input-2fa') {
@@ -976,6 +986,19 @@ class FfiModel with ChangeNotifier {
       }
       showMsgBox(sessionId, type, title, text, link, hasRetry, dialogManager);
     }
+  }
+
+  void _avisarFim(SessionID sessionId, OverlayDialogManager dialogManager) {
+    _timer?.cancel();
+    _timer = null;
+    _restartReconnectDelayTimer?.cancel();
+    _restartReconnectDelayTimer = null;
+    _cancelPendingMonitorRestore();
+    parent.target?.inputModel.setRelativeMouseMode(false);
+    waitForFirstImage.value = true; // a última imagem da tela da pessoa não fica exposta
+    msgBox(sessionId, 'info', 'Atendimento encerrado',
+        'O acesso acabou. Para entrar de novo, chame a pessoa outra vez.', '', dialogManager,
+        hasCancel: false);
   }
 
   void resetRestartReconnectState() {
