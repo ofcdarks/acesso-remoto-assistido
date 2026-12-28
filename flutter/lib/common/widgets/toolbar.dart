@@ -583,11 +583,13 @@ List<TTextMenu> toolbarControls(BuildContext context, String id, FFI ffi) {
   }
 
   if (isDefaultConn && isDesktop) {
-    v.add(
-      TTextMenu(
-          child: Text(translate('Transfer file')),
-          onPressed: () => connectWithToken(isFileTransfer: true)),
-    );
+    if (!isFileTransferMenuHidden()) {
+      v.add(
+        TTextMenu(
+            child: Text(translate('Transfer file')),
+            onPressed: () => connectWithToken(isFileTransfer: true)),
+      );
+    }
     if (bind.mainGetBuildinOption(key: kOptionHideToolbarViewCamera) != 'Y' &&
         !isViewCameraMenuHidden()) {
       v.add(

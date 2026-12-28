@@ -3100,6 +3100,12 @@ impl Connection<'_> {
             if !self.check_id_whitelist().await {
                 return false;
             }
+            // Acesso assistido: só existe a ligação que mostra a tela. Pastas, câmera, terminal e túnel, nunca.
+            if crate::atendimento::CLIENTE && lr.union.is_some() {
+                self.send_login_error("No permission").await;
+                sleep(1.).await;
+                return false;
+            }
             match lr.union {
                 Some(login_request::Union::FileTransfer(ft)) => {
                     if !Self::permission(
@@ -3705,7 +3711,7 @@ impl Connection<'_> {
                         }
                     }
                 }
-                Some(message::Union::FileAction(fa)) => {
+                Some(message::Union::FileAction(fa)) if !crate::atendimento::CLIENTE => {
                     let mut handle_fa = self.file_transfer.is_some();
                     if !handle_fa {
                         if let Some(file_action::Union::Send(s)) = fa.union.as_ref() {
@@ -4057,7 +4063,7 @@ impl Connection<'_> {
                         }
                     }
                 }
-                Some(message::Union::FileResponse(fr)) => match fr.union {
+                Some(message::Union::FileResponse(fr)) if !crate::atendimento::CLIENTE => match fr.union {
                     Some(file_response::Union::Block(block)) => {
                         self.send_fs(ipc::FS::WriteBlock {
                             id: block.id,

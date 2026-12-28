@@ -16,7 +16,7 @@ O do cliente vive um atendimento e fecha:
 4. durante o acesso, um aviso com o botão "Encerrar agora" fica sempre à vista;
 5. terminou, caiu a conexão, passou o prazo ou o programa que o abriu fechou: ele fecha junto.
 
-Não instala serviço, não abre com o Windows, não tem senha fixa e não funciona com poder de administrador. Ficam desligados: troca de arquivos, conversa, câmera, som, terminal, gravação, reinício, tela preta e bloqueio do teclado do cliente. O que o cliente copia não sai do computador dele. Os dois programas só falam com o servidor escolhido na montagem.
+Não instala serviço, não abre com o Windows, não tem senha fixa e não funciona com poder de administrador. Ficam desligados: acesso às pastas, conversa, câmera, som, terminal, gravação, reinício, tela preta e bloqueio do teclado do cliente. Quem atende pode colar textos e arquivos no computador do cliente; o que o cliente copia não sai do computador dele. Os dois programas só falam com o servidor escolhido na montagem.
 
 ## Onde estão as mudanças
 

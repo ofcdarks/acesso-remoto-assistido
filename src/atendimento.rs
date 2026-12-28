@@ -72,7 +72,7 @@ pub fn travar() {
         (OPTION_ACCESS_MODE, "custom"),
         (OPTION_ENABLE_KEYBOARD, "Y"),
         (OPTION_ENABLE_CLIPBOARD, "Y"), // só de quem atende para o cliente: ver `one-way-clipboard-redirection`
-        (OPTION_ENABLE_FILE_TRANSFER, "N"),
+        (OPTION_ENABLE_FILE_TRANSFER, "Y"), // só colar arquivos, e só de quem atende para o cliente: ver `one-way-file-transfer`
         (OPTION_ENABLE_CAMERA, "N"),
         (OPTION_ENABLE_TERMINAL, "N"),
         (OPTION_ENABLE_AUDIO, "N"),
@@ -91,7 +91,7 @@ pub fn travar() {
     ]);
     por(&config::BUILTIN_SETTINGS, &[
         (OPTION_ONE_WAY_CLIPBOARD_REDIRECTION, "Y"), // o que o cliente copia não sai do computador dele
-        (OPTION_ONE_WAY_FILE_TRANSFER, "Y"),
+        (OPTION_ONE_WAY_FILE_TRANSFER, "Y"), // nem os arquivos; a ligação que abre as pastas é recusada em `connection.rs`
         (OPTION_ALLOW_LOGON_SCREEN_PASSWORD, "N"),
         (OPTION_ALLOW_DEEP_LINK_SERVER_SETTINGS, "N"),
         (OPTION_DISABLE_CHANGE_PERMANENT_PASSWORD, "Y"),
@@ -434,6 +434,8 @@ mod testes {
         assert_eq!(Config::get_option("approve-mode"), "password");
         assert_eq!(Config::get_option("enable-terminal"), "N");
         assert_eq!(Config::get_option("custom-rendezvous-server"), SERVIDOR);
+        assert_eq!(crate::get_builtin_option(OPTION_ONE_WAY_CLIPBOARD_REDIRECTION), "Y");
+        assert_eq!(crate::get_builtin_option(OPTION_ONE_WAY_FILE_TRANSFER), "Y");
         assert!(!password_security::permanent_enabled());
         assert!(!password_security::hide_cm(), "a janela de aceite nunca fica escondida");
         assert_eq!(config::UserDefaultConfig::load().get(OPTION_VIEW_STYLE), "adaptive");

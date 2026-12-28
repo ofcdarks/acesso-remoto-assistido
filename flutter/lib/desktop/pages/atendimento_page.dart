@@ -141,6 +141,7 @@ class _AtendimentoAceiteState extends State<AtendimentoAceite>
   static const _regras = [
     'Você vê tudo na tela e pode encerrar a qualquer hora no botão vermelho.',
     'O acesso vale só para este atendimento e acaba junto com ele.',
+    'O suporte pode colar textos e arquivos aqui. O que você copia não vai para ele.',
     'Feche antes o que for particular, como banco e mensagens.',
     'Usa o banco neste computador? A segurança do banco pode bloquear programas de acesso. Nesse caso, prefira mensagem.',
   ];

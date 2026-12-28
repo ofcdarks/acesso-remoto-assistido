@@ -365,7 +365,8 @@ class _ConnectionPageState extends State<ConnectionPage>
       arrowScale: MenuConfig.iconScale,
       entries: [
         action('Connect'),
-        action('Transfer file', isFileTransfer: true),
+        if (!isFileTransferMenuHidden())
+          action('Transfer file', isFileTransfer: true),
         if (!isViewCameraMenuHidden()) action('View camera', isViewCamera: true),
         if (!isTerminalMenuHidden())
           action('${translate('Terminal')} (beta)', isTerminal: true),
@@ -593,10 +594,11 @@ class _ConnectionPageState extends State<ConnectionPage>
                                   context: context,
                                   position: RelativeRect.fromLTRB(x, y, x, y),
                                   items: [
-                                    (
-                                      'Transfer file',
-                                      () => onConnect(isFileTransfer: true)
-                                    ),
+                                    if (!isFileTransferMenuHidden())
+                                      (
+                                        'Transfer file',
+                                        () => onConnect(isFileTransfer: true)
+                                      ),
                                     if (!isViewCameraMenuHidden())
                                       (
                                         'View camera',

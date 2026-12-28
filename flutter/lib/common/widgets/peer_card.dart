@@ -577,7 +577,7 @@ abstract class BasePeerCard extends StatelessWidget {
       BuildContext context) async {
     final List<MenuEntryBase<String>> menuItems = [
       _connectAction(context),
-      _transferFileAction(context),
+      if (!isFileTransferMenuHidden()) _transferFileAction(context),
       if (!isViewCameraMenuHidden()) _viewCameraAction(context),
       if (!isTerminalMenuHidden()) _terminalAction(context),
     ];

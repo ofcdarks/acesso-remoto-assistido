@@ -4011,6 +4011,9 @@ isOptionFixed(String key) => bind.mainIsOptionFixed(key: key);
 bool isViewCameraMenuHidden() =>
     bind.mainGetBuildinOption(key: kOptionHideViewCameraMenu) == 'Y';
 
+/// Acesso assistido: o programa do cliente recusa a ligação que abre as pastas; arquivo vai por copiar e colar.
+bool isFileTransferMenuHidden() => true;
+
 bool isTerminalMenuHidden() =>
     bind.mainGetBuildinOption(key: kOptionHideTerminalMenu) == 'Y';
 
