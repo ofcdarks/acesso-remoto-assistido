@@ -169,7 +169,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::wstring window_title;
   if (is_cm_page) {
-    window_title = app_name + L" - Connection Manager";
+    window_title = app_name + L" - Atendimento";
   } else if (is_install_page) {
     window_title = app_name + L" - Install";
   } else {

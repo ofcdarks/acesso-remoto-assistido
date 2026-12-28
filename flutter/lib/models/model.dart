@@ -1067,6 +1067,8 @@ class FfiModel with ChangeNotifier {
   showMsgBox(SessionID sessionId, String type, String title, String text,
       String link, bool hasRetry, OverlayDialogManager dialogManager,
       {bool? hasCancel}) async {
+    // Acabou o acesso: a última imagem da tela da pessoa não fica exposta atrás do aviso.
+    if (title == "Connection Error") waitForFirstImage.value = true;
     final noteAllowed = parent.target != null &&
         allowAskForNoteAtEndOfConnection(parent.target, false) &&
         (title == "Connection Error" || type == "restarting");
