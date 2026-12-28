@@ -1,0 +1,177 @@
+# Monta os dois programas do acesso assistido para Windows 64 bits.
+# Tirado da receita do RustDesk 1.5.5 (flutter-build.yml e bridge.yml), sem o que não usamos:
+# instalador, impressora, tela virtual, assinatura e publicação.
+#
+# Antes de rodar, no repositório:
+#   variável SUPORTE_CHAVE     chave PÚBLICA do rustdesk-server (id_ed25519.pub). A particular nunca vem para cá.
+#   segredo  SUPORTE_SERVIDOR  endereço do rustdesk-server. Sem ele, vale o do próprio computador (teste).
+name: Montar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  SUPORTE_CHAVE: ${{ vars.SUPORTE_CHAVE }}
+  SUPORTE_SERVIDOR: ${{ secrets.SUPORTE_SERVIDOR || '127.0.0.1' }}
+
+jobs:
+  ponte:
+    name: Ponte entre Rust e Flutter
+    runs-on: ubuntu-22.04
+    env:
+      FLUTTER_PONTE: "3.22.3"
+    steps:
+      - name: Confere a chave
+        run: test -n "$SUPORTE_CHAVE" || { echo "::error::falta a variável SUPORTE_CHAVE"; exit 1; }
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y clang cmake curl gcc git g++ libclang-dev libgtk-3-dev llvm-dev nasm ninja-build pkg-config
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: ponte
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_PONTE }}
+          cache: true
+
+      - name: Gera a ponte
+        run: |
+          cargo install cargo-expand --version 1.0.95 --locked
+          cargo install flutter_rust_bridge_codegen --version 1.80.1 --features uuid --locked
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
+          (cd flutter && flutter pub get --enforce-lockfile)
+          ~/.cargo/bin/flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./flutter/lib/generated_bridge.dart --c-output ./flutter/macos/Runner/bridge_generated.h
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ponte
+          if-no-files-found: error
+          path: |
+            ./src/bridge_generated.rs
+            ./src/bridge_generated.io.rs
+            ./flutter/lib/generated_bridge.dart
+            ./flutter/lib/generated_bridge.freezed.dart
+
+  windows:
+    name: Programa (${{ matrix.programa }})
+    needs: ponte
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { programa: cliente, features: "flutter", exe: acesso-remoto.exe }
+          - { programa: atendente, features: "flutter,atendente", exe: acesso-remoto-atendente.exe }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ponte
+          path: ./
+
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      # https://github.com/flutter/flutter/issues/155685
+      - name: Motor do Flutter usado pelo RustDesk
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 diferente' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+
+      - name: Remendo do Flutter e pacotes
+        shell: bash
+        run: |
+          raiz=$(dirname "$(dirname "$(which flutter)")")
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$raiz"
+          (cd "$raiz" && git apply flutter_3.24.4_dropdown_menu_enableFilter.diff)
+          cd flutter && flutter pub get --enforce-lockfile
+
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: windows-${{ matrix.programa }}
+          cache-on-failure: true
+
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+
+      - id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: windows
+
+      - name: Bibliotecas de vídeo e som
+        shell: bash
+        env:
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources }}
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+
+      - uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: windows
+
+      - name: Testes das regras do atendimento
+        shell: bash
+        run: cargo test --locked --release --lib --features "${{ matrix.features }}" atendimento
+
+      - name: Monta
+        shell: bash
+        run: |
+          cargo build --locked --release --lib --features "${{ matrix.features }}"
+          (cd flutter && flutter build windows --release)
+          mv flutter/build/windows/x64/runner/Release pronto
+          if [ "${{ matrix.exe }}" != acesso-remoto.exe ]; then mv pronto/acesso-remoto.exe "pronto/${{ matrix.exe }}"; fi
+          cp LICENCE pronto/LICENCA.txt
+          echo "Código-fonte desta versão: https://github.com/${{ github.repository }}/tree/${{ github.sha }}" > pronto/CODIGO-FONTE.txt
+          ls -la pronto
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: acesso-remoto-${{ matrix.programa }}
+          path: pronto
+          if-no-files-found: error

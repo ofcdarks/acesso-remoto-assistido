@@ -464,6 +464,9 @@ pub struct Connection<'a> {
     sent_final_message: bool,
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     start_cm_ipc_para: Option<StartCmIpcPara>,
+    /// Acesso assistido: só existe depois da senha certa; `aceito` só vira verdade com o clique da pessoa.
+    vaga: Option<crate::atendimento::Vaga>,
+    aceito: bool,
     auto_disconnect_timer: Option<(Instant, u64)>,
     authed_conn_id: Option<self::raii::AuthedConnID>,
     file_remove_log_control: FileRemoveLogControl,
@@ -694,6 +697,8 @@ impl Connection<'_> {
             pressed_modifiers: Default::default(),
             closed: false,
             sent_final_message: false,
+            vaga: None,
+            aceito: false,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             start_cm_ipc_para: Some(StartCmIpcPara {
                 rx_to_cm,
@@ -811,6 +816,9 @@ impl Connection<'_> {
                 Some(data) = rx_from_cm.recv() => {
                     match data {
                         ipc::Data::Authorize => {
+                            if crate::atendimento::CLIENTE && !conn.aceito {
+                                conn.aceito = conn.vaga.as_ref().map_or(false, |v| v.aceitar());
+                            }
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
                             conn.require_2fa.take();
@@ -1948,6 +1956,14 @@ impl Connection<'_> {
         if self.authorized {
             return true;
         }
+        // Acesso assistido: todo caminho de entrada passa por aqui, e sem o clique da pessoa ninguém entra.
+        if crate::atendimento::CLIENTE && !self.aceito {
+            if self.vaga.is_some() {
+                self.send_login_error(crate::client::LOGIN_MSG_NO_PASSWORD_ACCESS)
+                    .await;
+            }
+            return true;
+        }
         if self.require_2fa.is_some() && !self.is_recent_session(true) && !self.from_switch {
             self.require_2fa.as_ref().map(|totp| {
                 let bot = crate::auth_2fa::TelegramBot::get();
@@ -2499,6 +2515,13 @@ impl Connection<'_> {
     }
 
     fn try_start_cm(&mut self, peer_id: String, name: String, authorized: bool) {
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if crate::atendimento::CLIENTE {
+            if self.vaga.is_none() {
+                return; // sem a senha certa, a janela de aceite nem aparece
+            }
+            self.try_start_cm_ipc();
+        }
         self.send_to_cm(ipc::Data::Login {
             id: self.inner.id(),
             is_file_transfer: self.file_transfer.is_some(),
@@ -2763,6 +2786,13 @@ impl Connection<'_> {
     }
 
     fn validate_password(&mut self, allow_permanent_password: bool) -> bool {
+        if crate::atendimento::CLIENTE {
+            // Uma senha, uma conexão. Sem sessão lembrada: caiu, precisa de outro atendimento.
+            if self.vaga.is_none() {
+                self.vaga = crate::atendimento::Vaga::pedir(|senha| self.validate_password_plain(senha));
+            }
+            return self.vaga.is_some();
+        }
         if password::temporary_enabled() {
             let password = password::temporary_password();
             if self.validate_password_plain(&password) {
@@ -2859,7 +2889,11 @@ impl Connection<'_> {
         control_permissions: &Option<ControlPermissions>,
     ) -> bool {
         use hbb_common::rendezvous_proto::control_permissions::Permission;
-        if let Some(control_permissions) = control_permissions {
+        // Acesso assistido: nem o servidor muda as permissões travadas no programa do cliente.
+        if let Some(control_permissions) = control_permissions
+            .as_ref()
+            .filter(|_| !crate::atendimento::CLIENTE)
+        {
             let permission = match enable_prefix_option {
                 keys::OPTION_ENABLE_KEYBOARD => Some(Permission::keyboard),
                 keys::OPTION_ENABLE_REMOTE_PRINTER => Some(Permission::remote_printer),
@@ -3157,7 +3191,9 @@ impl Connection<'_> {
             }
 
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            if !should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
+            if !crate::atendimento::CLIENTE
+                && !should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username)
+            {
                 self.try_start_cm_ipc();
             }
 
@@ -4064,7 +4100,7 @@ impl Connection<'_> {
                         self.capture_displays(&add, &sub, &set).await;
                     }
                     #[cfg(windows)]
-                    Some(misc::Union::ToggleVirtualDisplay(t)) => {
+                    Some(misc::Union::ToggleVirtualDisplay(t)) if !crate::atendimento::CLIENTE => {
                         if !self.view_camera {
                             self.toggle_virtual_display(t).await;
                         }
@@ -4074,7 +4110,7 @@ impl Connection<'_> {
                             self.toggle_privacy_mode(t).await;
                         }
                     }
-                    Some(misc::Union::ChatMessage(c)) => {
+                    Some(misc::Union::ChatMessage(c)) if !crate::atendimento::CLIENTE => {
                         self.send_to_cm(ipc::Data::ChatMessage { text: c.text });
                         self.chat_unanswered = true;
                         self.update_auto_disconnect_timer();
@@ -4138,7 +4174,7 @@ impl Connection<'_> {
                         }
                         _ => {}
                     },
-                    Some(misc::Union::AudioFormat(format)) => {
+                    Some(misc::Union::AudioFormat(format)) if !crate::atendimento::CLIENTE => {
                         if !self.disable_audio {
                             // Drop the audio sender previously.
                             drop(std::mem::replace(&mut self.audio_sender, None));
@@ -4239,7 +4275,7 @@ impl Connection<'_> {
                     }
                     _ => {}
                 },
-                Some(message::Union::AudioFrame(frame)) => {
+                Some(message::Union::AudioFrame(frame)) if !crate::atendimento::CLIENTE => {
                     if !self.disable_audio {
                         if let Some(sender) = &self.audio_sender {
                             allow_err!(sender.send(MediaData::AudioFrame(Box::new(frame))));
@@ -4250,7 +4286,7 @@ impl Connection<'_> {
                         }
                     }
                 }
-                Some(message::Union::VoiceCallRequest(request)) => {
+                Some(message::Union::VoiceCallRequest(request)) if !crate::atendimento::CLIENTE => {
                     if request.is_connect {
                         self.voice_call_request_timestamp = Some(
                             NonZeroI64::new(request.req_timestamp)
@@ -5570,7 +5606,9 @@ impl Connection<'_> {
             lock_screen().await;
         }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        let data = if self.chat_unanswered || self.file_transferred && cfg!(feature = "flutter") {
+        let data = if !crate::atendimento::CLIENTE
+            && (self.chat_unanswered || self.file_transferred && cfg!(feature = "flutter"))
+        {
             ipc::Data::Disconnected
         } else {
             ipc::Data::Close

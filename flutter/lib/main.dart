@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/overlay.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/pages/install_page.dart';
+import 'package:flutter_hbb/desktop/pages/atendimento_page.dart';
 import 'package:flutter_hbb/desktop/pages/server_page.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_file_transfer_screen.dart';
 import 'package:flutter_hbb/desktop/screen/desktop_view_camera_screen.dart';
@@ -113,8 +114,27 @@ Future<void> main(List<String> args) async {
     if (isMacOS) {
       disableWindowMovable(kWindowId);
     }
-    runMainApp(true);
+    if (args.contains('--atendimento')) {
+      runAtendimentoApp();
+    } else {
+      runMainApp(true);
+    }
   }
+}
+
+/// Acesso assistido: o programa do cliente tem uma janela só, visível enquanto ele estiver aberto.
+void runAtendimentoApp() async {
+  await initEnv(kAppTypeMain);
+  _runApp(getWindowName(), const AtendimentoInicio(), MyTheme.currentThemeMode());
+  windowManager.waitUntilReadyToShow(
+      getHiddenTitleBarWindowOptions(size: kAtendimentoInicioTamanho, center: true),
+      () async {
+    await windowManager.show();
+    await windowManager.focus();
+    windowManager.setOpacity(1);
+    windowManager.setTitle(getWindowName());
+    setResizable(false);
+  });
 }
 
 Future<void> initEnv(String appType) async {

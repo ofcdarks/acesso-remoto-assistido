@@ -589,7 +589,8 @@ class ServerModel with ChangeNotifier {
       if (!hideCm) windowOnTop(null);
     });
     // Only do the hidden task when on Desktop.
-    if (client.authorized && isDesktop) {
+    // Acesso assistido: no programa do cliente, o aviso fica sempre à vista.
+    if (client.authorized && isDesktop && !bind.isIncomingOnly()) {
       cmHiddenTimer = Timer(const Duration(seconds: 3), () {
         if (!hideCm) windowManager.minimize();
         cmHiddenTimer = null;

@@ -2555,6 +2555,14 @@ pub fn main_support_remove_wallpaper() -> bool {
     support_remove_wallpaper()
 }
 
+pub fn main_atendimento_fase() -> SyncReturn<String> {
+    SyncReturn(crate::atendimento::fase().to_owned())
+}
+
+pub fn main_atendimento_encerrar() {
+    crate::atendimento::encerrar()
+}
+
 pub fn is_incoming_only() -> SyncReturn<bool> {
     SyncReturn(config::is_incoming_only())
 }

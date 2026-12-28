@@ -89,13 +89,14 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
-            VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
+            VALUE "Comments", "Versao modificada do RustDesk 1.5.5, dezembro de 2026" "\0"
+            VALUE "CompanyName", "acesso-remoto-assistido" "\0"
+            VALUE "FileDescription", "Suporte Remoto" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
+            VALUE "InternalName", "acesso-remoto" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
-            VALUE "OriginalFilename", "rustdesk.exe" "\0"
-            VALUE "ProductName", "RustDesk" "\0"
+            VALUE "OriginalFilename", "acesso-remoto.exe" "\0"
+            VALUE "ProductName", "Suporte Remoto" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

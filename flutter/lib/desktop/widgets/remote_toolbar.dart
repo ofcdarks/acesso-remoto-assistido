@@ -851,8 +851,11 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
             'Y') {
       toolbarItems.add(_KeyboardMenu(id: widget.id, ffi: widget.ffi));
     }
-    toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
-    if (!isWeb) {
+    // Acesso assistido: conversa é pela fila de quem usa este programa; o programa do cliente não tem chat nem voz.
+    if (!bind.isOutgoingOnly()) {
+      toolbarItems.add(_ChatMenu(id: widget.id, ffi: widget.ffi));
+    }
+    if (!isWeb && !bind.isOutgoingOnly()) {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());

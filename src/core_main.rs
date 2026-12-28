@@ -99,11 +99,26 @@ pub fn core_main() -> Option<CoreMainAction> {
                 _is_quick_support = true;
             } else if arg == "--no-server" {
                 no_server = true;
-            } else {
+            } else if arg != crate::atendimento::ARG_ATENDIMENTO {
                 args.push(arg);
             }
         }
         i += 1;
+    }
+    let linha: Vec<String> = std::env::args().skip(1).collect();
+    if !crate::atendimento::pode_abrir(&linha) {
+        if linha.is_empty() {
+            my_println!("Abra pelo botão \"Pedir suporte\" do programa que você usa!");
+        }
+        return None;
+    }
+    #[cfg(windows)]
+    if crate::atendimento::CLIENTE
+        && linha != ["--version"]
+        && crate::platform::is_elevated(None).unwrap_or(true)
+    {
+        crate::atendimento::recusar_administrador();
+        return None;
     }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
@@ -227,6 +242,7 @@ pub fn core_main() -> Option<CoreMainAction> {
             crate::platform::try_remove_temp_update_files();
             hbb_common::config::PeerConfig::preload_peers();
         }
+        crate::atendimento::comecar();
         std::thread::spawn(move || crate::start_server(false, no_server));
     } else {
         #[cfg(any(target_os = "linux", target_os = "macos"))]
