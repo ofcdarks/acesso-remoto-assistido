@@ -436,6 +436,6 @@ mod testes {
         assert_eq!(Config::get_option("custom-rendezvous-server"), SERVIDOR);
         assert!(!password_security::permanent_enabled());
         assert!(!password_security::hide_cm(), "a janela de aceite nunca fica escondida");
-        assert_eq!(config::UserDefaultConfig::read(OPTION_VIEW_STYLE), "adaptive");
+        assert_eq!(config::UserDefaultConfig::load().get(OPTION_VIEW_STYLE), "adaptive");
     }
 }
