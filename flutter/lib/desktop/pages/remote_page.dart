@@ -763,8 +763,11 @@ class _RemotePageState extends State<RemotePage>
           Stack(
             children: [
               // Sem imagem para mostrar, ou o acesso acabou: cobre o que ficou da tela da pessoa.
-              if (_ffi.ffiModel.waitForFirstImage.isTrue)
-                Positioned.fill(child: Container(color: Colors.black)),
+              // O `Obx` é próprio porque o `BlockableOverlay` guarda esta árvore e não a monta de novo.
+              Positioned.fill(
+                  child: Obx(() => _ffi.ffiModel.waitForFirstImage.isTrue
+                      ? Container(color: Colors.black)
+                      : const Offstage())),
               _ffi.ffiModel.pi.isSet.isTrue &&
                       _ffi.ffiModel.waitForFirstImage.isTrue
                   ? emptyOverlay()
