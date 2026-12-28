@@ -1351,20 +1351,13 @@ void showOnBlockDialog(
     return;
   }
   dialogManager.show(tag: '$sessionId-$type', (setState, close, context) {
-    void submit() {
-      close();
-      showRequestElevationDialog(sessionId, dialogManager);
-    }
-
+    // O programa do cliente nunca vira administrador: quem clica nessas janelas é a pessoa.
     return CustomAlertDialog(
       title: null,
       content: msgboxContent(type, title,
-          "${translate(text)}${type.contains('uac') ? '\n' : '\n\n'}${translate('request_elevation_tip')}"),
-      actions: [
-        dialogButton('Wait', onPressed: close, isOutline: true),
-        dialogButton('Request Elevation', onPressed: submit),
-      ],
-      onSubmit: submit,
+          'O Windows abriu uma janela de administrador, e nela só a pessoa pode clicar. Peça para ela responder ou fechar essa janela.'),
+      actions: [dialogButton('OK', onPressed: close)],
+      onSubmit: close,
       onCancel: close,
     );
   });
