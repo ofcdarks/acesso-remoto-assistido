@@ -702,12 +702,12 @@ class _RemotePageState extends State<RemotePage>
     removeSharedStates(widget.id);
   }
 
-  Widget emptyOverlay({Color color = Colors.transparent}) => BlockableOverlay(
+  Widget emptyOverlay() => BlockableOverlay(
         /// the Overlay key will be set with _blockableOverlayState in BlockableOverlay
         /// see override build() in [BlockableOverlay]
         state: _blockableOverlayState,
         underlying: Container(
-          color: color,
+          color: Colors.transparent,
         ),
       );
 
@@ -762,9 +762,12 @@ class _RemotePageState extends State<RemotePage>
                   child: getBodyForDesktop(context))),
           Stack(
             children: [
+              // Sem imagem para mostrar, ou o acesso acabou: cobre o que ficou da tela da pessoa.
+              if (_ffi.ffiModel.waitForFirstImage.isTrue)
+                Positioned.fill(child: Container(color: Colors.black)),
               _ffi.ffiModel.pi.isSet.isTrue &&
                       _ffi.ffiModel.waitForFirstImage.isTrue
-                  ? emptyOverlay(color: Colors.black)
+                  ? emptyOverlay()
                   : () {
                       if (!_ffi.ffiModel.isPeerAndroid) {
                         return Offstage();
