@@ -13,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import '../../common.dart' hide Dialog;
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
+import '../widgets/windows_cm_window_position.dart';
 
 const kCodigoFonte = 'https://github.com/ofcdarks/acesso-remoto-assistido';
 const kAtendimentoInicioTamanho = Size(420, 330);
@@ -166,7 +167,7 @@ class _AtendimentoAceiteState extends State<AtendimentoAceite>
 
   void _aceitar(Client cliente) {
     gFFI.serverModel.sendLoginResponse(cliente, true);
-    windowManager.setSizeAlignment(_kFaixaTamanho, Alignment.topRight);
+    setWindowsCmWindowBounds(_kFaixaTamanho);
   }
 
   @override
