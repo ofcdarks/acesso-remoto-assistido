@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../common.dart';
+import '../../common.dart' hide Dialog;
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 

@@ -130,6 +130,12 @@ jobs:
           (cd "$raiz" && git apply flutter_3.24.4_dropdown_menu_enableFilter.diff)
           cd flutter && flutter pub get --enforce-lockfile
 
+      # Erro de tela aparece aqui, em minutos, e não depois de compilar tudo.
+      - name: Confere as telas
+        shell: bash
+        working-directory: flutter
+        run: dart analyze --no-fatal-warnings lib/main.dart lib/common.dart lib/models/server_model.dart lib/desktop
+
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
         with:
           toolchain: ${{ env.RUST_VERSION }}
